@@ -21,6 +21,7 @@ import { LearningModule } from './learning/learning.module';
 import { McomModule } from './mcom/mcom.module';
 import { BusinessAcquisitionModule } from './business-acquisition/business-acquisition.module';
 import { AppointmentsModule } from './appointments/appointments.module';
+import { MeetingsModule } from './meetings/meetings.module';
 
 @Module({
   imports: [
@@ -89,6 +90,7 @@ import { AppointmentsModule } from './appointments/appointments.module';
     McomModule,
     BusinessAcquisitionModule,
     AppointmentsModule,
+    MeetingsModule,
   ],
   controllers: [AppController],
   providers: [
