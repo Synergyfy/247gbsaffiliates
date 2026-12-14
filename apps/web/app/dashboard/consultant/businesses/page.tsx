@@ -1,8 +1,10 @@
 'use client';
 
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/lib/apiClient';
 import { BusinessAcquisitionWorkspace } from '@/components/business-acquisition/BusinessAcquisitionWorkspace';
+import ScheduleMeetingModal, { type MeetingPreset } from '@/components/meetings/ScheduleMeetingModal';
 
 type Assignment = {
   centralBusinessId: string;
@@ -22,6 +24,8 @@ type Assignment = {
 };
 
 export default function ConsultantBusinessesPage() {
+  const [meetingPreset, setMeetingPreset] = useState<MeetingPreset | null>(null);
+  const [meetingNotice, setMeetingNotice] = useState<string | null>(null);
   const assignments = useQuery({
     queryKey: ['business-acquisition', 'assignments'],
     queryFn: async () => {
@@ -76,9 +80,25 @@ export default function ConsultantBusinessesPage() {
                       </span>
                     </p>
                   </div>
-                  <span className="rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
-                    {assignment.tasks.length} task{assignment.tasks.length === 1 ? '' : 's'}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700">
+                      {assignment.tasks.length} task{assignment.tasks.length === 1 ? '' : 's'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMeetingPreset({
+                          counterpartyType: 'BUSINESS',
+                          businessId: assignment.centralBusinessId,
+                          name: assignment.businessName || 'CHS business',
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-semibold text-blue-800 hover:bg-blue-100"
+                    >
+                      <span className="material-symbols-outlined !text-sm">calendar_add_on</span>
+                      Schedule meeting
+                    </button>
+                  </div>
                 </div>
                 <ul className="mt-2 space-y-1.5">
                   {assignment.tasks.map((task) => (
@@ -105,6 +125,31 @@ export default function ConsultantBusinessesPage() {
           </div>
         )}
       </section>
+
+      {meetingNotice && (
+        <div className="mx-5 mb-4 flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-900 lg:mx-8">
+          <p className="font-medium">{meetingNotice}</p>
+          <button
+            type="button"
+            onClick={() => setMeetingNotice(null)}
+            className="text-emerald-700 hover:text-emerald-900"
+            aria-label="Dismiss"
+          >
+            <span className="material-symbols-outlined !text-base">close</span>
+          </button>
+        </div>
+      )}
+
+      <ScheduleMeetingModal
+        isOpen={Boolean(meetingPreset)}
+        preset={meetingPreset}
+        onClose={() => setMeetingPreset(null)}
+        onCreated={(meeting) => {
+          setMeetingNotice(
+            `Meeting invitation "${meeting.title}" sent. Manage it from Meetings.`,
+          );
+        }}
+      />
     </div>
   );
 }

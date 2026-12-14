@@ -5,7 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/lib/apiClient';
 import { useLearningProgress, useLearningResources } from '@/hooks/useLearningResources';
 import { Task, useTasks } from '@/hooks/useTasks';
-import { useAppointments, AppointmentStatus } from '@/hooks/useAppointments';
+import { useMeetings } from '@/hooks/useMeetings';
+import { formatMeetingTimeRange } from '@/lib/meetingTime';
 import { useMcomWallet } from '@/hooks/useMcomWallet';
 import { useAuthStore } from '@/store/useAuthStore';
 import { OverviewStage, QueryMessage, RoleOverview, SummaryCard } from '@/components/dashboard/RoleOverview';
@@ -38,12 +39,12 @@ export default function ConsultantDashboard() {
     const isPendingVerification = profile?.verificationStatus?.toLowerCase() === 'pending' || (!verified && profile?.verificationStatus !== 'rejected');
     const hasTaskAccess = Boolean(verified && profile?.isOnboarded);
     const tasksQuery = useTasks({ limit: 50, enabled: hasTaskAccess });
-    const appointmentsQuery = useAppointments({ limit: 10, enabled: hasTaskAccess });
+    const meetingsQuery = useMeetings({ limit: 10, upcoming: true }, hasTaskAccess);
     const walletQuery = useMcomWallet();
 
     const myTasks = profile?.id ? (tasksQuery.tasks || []).filter((task) => task.assignedAgentId === profile.id || (task.assigneeEmail && task.assigneeEmail.toLowerCase() === profile.email?.toLowerCase())) : [] as Task[];
-    const realSessions = appointmentsQuery.appointments;
-    const upcomingSessions = realSessions.filter((a) => a.status === AppointmentStatus.SCHEDULED || a.status === AppointmentStatus.RESCHEDULED || a.status === AppointmentStatus.IN_PROGRESS);
+    const realSessions = meetingsQuery.data?.items ?? [];
+    const upcomingSessions = realSessions.filter((meeting) => meeting.status === 'PENDING' || meeting.status === 'ACCEPTED' || meeting.status === 'RESCHEDULE_PENDING');
     const activeTasks = myTasks.filter((task) => !isClosed(task));
     const completedTasks = myTasks.filter(isComplete);
     const awaitingReview = myTasks.filter((task) => task.status === 'submitted');
@@ -66,8 +67,8 @@ export default function ConsultantDashboard() {
     else if (awaitingReview.length) nextStep = { title: 'Your submitted work is awaiting review', detail: `${awaitingReview.length} submission${awaitingReview.length === 1 ? ' is' : 's are'} with the reviewer.`, href: '/dashboard/consultant/tasks', action: 'View submissions' };
     else if (profile?.verificationStatus === 'rejected') nextStep = { title: 'Review your verification status', detail: 'Your account has a persisted rejected status. Open your profile for the recorded status and available next step.', href: '/dashboard/consultant/profile', action: 'Review profile' };
     else if (isPendingVerification) nextStep = { title: 'Verification under administrator review', detail: 'Your profile and quiz have been submitted. An administrator is currently reviewing your ID verification before client assignments unlock.', href: '/dashboard/consultant/verification', action: 'Check verification' };
-    else if (activeTasks.length === 0 && upcomingSessions.length > 0) nextStep = { title: 'Check your upcoming consultancy sessions', detail: `You have ${upcomingSessions.length} upcoming advisory appointment${upcomingSessions.length === 1 ? '' : 's'} scheduled.`, href: '/dashboard/consultant/sessions', action: 'View sessions' };
-    else if (activeTasks.length === 0 && realSessions.length > 0) nextStep = { title: 'Check your consultancy sessions', detail: `You have ${realSessions.length} consultancy session${realSessions.length === 1 ? '' : 's'} in your records.`, href: '/dashboard/consultant/sessions', action: 'View sessions' };
+    else if (activeTasks.length === 0 && upcomingSessions.length > 0) nextStep = { title: 'Check your upcoming meetings', detail: `You have ${upcomingSessions.length} upcoming meeting${upcomingSessions.length === 1 ? '' : 's'} scheduled.`, href: '/dashboard/consultant/meetings', action: 'View meetings' };
+    else if (activeTasks.length === 0 && realSessions.length > 0) nextStep = { title: 'Check your meetings', detail: `You have ${realSessions.length} meeting${realSessions.length === 1 ? '' : 's'} in your records.`, href: '/dashboard/consultant/meetings', action: 'View meetings' };
 
     return (
         <RoleOverview name={displayName.split(/\s+/)[0]} description="Follow your professional progress and manage consultancy work assigned to you." stages={stages} nextStep={nextStep} profileHref="/dashboard/consultant/profile">
@@ -121,30 +122,30 @@ export default function ConsultantDashboard() {
                     </QueryMessage>
                 </section>
                 <section className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5 xl:col-span-2">
-                    <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold text-slate-950">Consultancy sessions</h2><p className="mt-1 text-xs text-slate-500">Scheduled client advisory appointments</p></div><Link href="/dashboard/consultant/sessions" className="text-xs font-semibold text-blue-700 hover:underline">View all</Link></div>
+                    <div className="mb-3 flex items-center justify-between gap-3"><div><h2 className="text-sm font-semibold text-slate-950">Meetings</h2><p className="mt-1 text-xs text-slate-500">Scheduled meetings, invitations and follow-ups</p></div><Link href="/dashboard/consultant/meetings" className="text-xs font-semibold text-blue-700 hover:underline">View all</Link></div>
                     {!hasTaskAccess ? (
                         <div className="py-8 text-center">
                             <span className="material-symbols-outlined text-4xl text-slate-300" aria-hidden="true">event_available</span>
-                            <p className="mt-2 text-sm font-semibold text-slate-700">Sessions unlock after verification</p>
+                            <p className="mt-2 text-sm font-semibold text-slate-700">Meetings unlock after verification</p>
                             <p className="mx-auto mt-1 max-w-xs text-xs text-slate-500">
-                                Client appointments and consultation sessions will appear here once your ID verification is approved.
+                                Client meetings and invitations will appear here once your ID verification is approved.
                             </p>
                         </div>
-                    ) : appointmentsQuery.isLoading && !appointmentsQuery.isError ? (
-                        <p className="py-3 text-xs text-slate-500">Loading sessions…</p>
-                    ) : appointmentsQuery.isError ? (
-                        <RequestErrorState area="Consultancy sessions" label="Consultancy sessions" error={appointmentsQuery.error} onRetry={() => void appointmentsQuery.refetch()} supportHref="/dashboard/consultant/messages" />
+                    ) : meetingsQuery.isLoading && !meetingsQuery.isError ? (
+                        <p className="py-3 text-xs text-slate-500">Loading meetings…</p>
+                    ) : meetingsQuery.isError ? (
+                        <RequestErrorState area="Meetings" label="Meetings" error={meetingsQuery.error} onRetry={() => void meetingsQuery.refetch()} supportHref="/dashboard/consultant/messages" />
                     ) : realSessions.length ? (
-                        <ul className="divide-y divide-slate-100">{realSessions.slice(0, 4).map((session) => <li key={session.id}><Link href="/dashboard/consultant/sessions" className="flex justify-between gap-2 py-3 hover:bg-slate-50/50 rounded-lg px-1 transition-colors"><span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{session.title}</span><span className="mt-0.5 block text-xs text-slate-500">{new Date(session.scheduledAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · {session.durationMinutes}m</span></span><span className="self-center text-xs capitalize text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 font-medium">{session.status.toLowerCase().replaceAll('_', ' ')}</span></Link></li>)}</ul>
+                        <ul className="divide-y divide-slate-100">{realSessions.slice(0, 4).map((meeting) => <li key={meeting.id}><Link href="/dashboard/consultant/meetings" className="flex justify-between gap-2 py-3 hover:bg-slate-50/50 rounded-lg px-1 transition-colors"><span className="min-w-0"><span className="block truncate text-sm font-semibold text-slate-900">{meeting.title}</span><span className="mt-0.5 block text-xs text-slate-500">{formatMeetingTimeRange(meeting.startAt, meeting.endAt, meeting.timezone)}</span></span><span className="self-center text-xs capitalize text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 font-medium">{meeting.status.toLowerCase().replaceAll('_', ' ')}</span></Link></li>)}</ul>
                     ) : (
                         <div className="py-8 text-center">
                             <span className="material-symbols-outlined text-4xl text-slate-300" aria-hidden="true">event_available</span>
-                            <p className="mt-2 text-sm font-semibold text-slate-700">No consultancy sessions yet</p>
+                            <p className="mt-2 text-sm font-semibold text-slate-700">No meetings yet</p>
                             <p className="mx-auto mt-1 max-w-xs text-xs text-slate-500">
-                                Scheduled client appointments and consultation sessions will appear here.
+                                Scheduled client meetings and invitations will appear here.
                             </p>
-                            <Link href="/dashboard/consultant/sessions" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline">
-                                Schedule a session →
+                            <Link href="/dashboard/consultant/meetings" className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:underline">
+                                Schedule a meeting →
                             </Link>
                         </div>
                     )}

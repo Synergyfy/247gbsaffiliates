@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/lib/apiClient';
@@ -12,6 +13,7 @@ import { OverviewStage, RoleOverview, SummaryCard } from '@/components/dashboard
 import { RequestErrorState } from '@/components/dashboard/RequestErrorState';
 import { stabilizeErrorRetry } from '@/lib/requestErrors';
 import ReferralPanel from '@/components/dashboard/ReferralPanel';
+import ScheduleMeetingModal, { type MeetingPreset } from '@/components/meetings/ScheduleMeetingModal';
 
 type Profile = { id: string; name?: string; email?: string; role?: string; isOnboarded?: boolean; isQuizPassed?: boolean; isQualified?: boolean; verificationStatus?: string; verificationSubmission?: unknown; referralCode?: string | null; referralLink?: string | null };
 type Attempt = { band?: string; percentage?: number } | null;
@@ -71,6 +73,8 @@ const getMembershipBadge = (level?: string | null, planName?: string | null) => 
 
 export default function AccountManagerDashboard() {
     const { user } = useAuthStore();
+    const [meetingPreset, setMeetingPreset] = useState<MeetingPreset | null>(null);
+    const [meetingNotice, setMeetingNotice] = useState<string | null>(null);
     const profileQuery = stabilizeErrorRetry(useQuery({ queryKey: ['affiliate-dashboard-profile'], queryFn: async () => unwrap<Profile>((await apiClient.get('/auth/profile')).data) }));
     const profile: Profile | null = profileQuery.data || user as Profile | null;
     const role = (profile?.role || 'account_manager').replace('-', '_');
@@ -278,15 +282,32 @@ export default function AccountManagerDashboard() {
                                                 )}
                                             </div>
 
-                                            <Link
-                                                href="/dashboard/account-manager/tasks"
-                                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-all hover:border-blue-400 hover:bg-blue-50/60 hover:text-blue-700"
-                                            >
-                                                <span>View work</span>
-                                                <span className="material-symbols-outlined !text-sm leading-none text-slate-400">
-                                                    arrow_forward
-                                                </span>
-                                            </Link>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setMeetingPreset({
+                                                            counterpartyType: 'BUSINESS',
+                                                            businessId: business.id,
+                                                            name: business.businessName,
+                                                            email: business.email || undefined,
+                                                        })
+                                                    }
+                                                    className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 shadow-2xs transition-all hover:bg-blue-100"
+                                                >
+                                                    <span className="material-symbols-outlined !text-sm leading-none">calendar_add_on</span>
+                                                    <span>Schedule meeting</span>
+                                                </button>
+                                                <Link
+                                                    href="/dashboard/account-manager/tasks"
+                                                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-all hover:border-blue-400 hover:bg-blue-50/60 hover:text-blue-700"
+                                                >
+                                                    <span>View work</span>
+                                                    <span className="material-symbols-outlined !text-sm leading-none text-slate-400">
+                                                        arrow_forward
+                                                    </span>
+                                                </Link>
+                                            </div>
                                         </div>
                                     </div>
                                 );
@@ -320,9 +341,34 @@ export default function AccountManagerDashboard() {
                 />
             </section>
 
+            {meetingNotice && (
+                <div className="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/80 p-3 text-xs text-emerald-900">
+                    <p className="font-medium">{meetingNotice}</p>
+                    <button
+                        type="button"
+                        onClick={() => setMeetingNotice(null)}
+                        className="text-emerald-700 hover:text-emerald-900"
+                        aria-label="Dismiss"
+                    >
+                        <span className="material-symbols-outlined !text-base">close</span>
+                    </button>
+                </div>
+            )}
+
             <ReferralPanel
                 referralCode={profile?.referralCode ?? user?.referralCode}
                 referralLink={profile?.referralLink ?? user?.referralLink}
+            />
+
+            <ScheduleMeetingModal
+                isOpen={Boolean(meetingPreset)}
+                preset={meetingPreset}
+                onClose={() => setMeetingPreset(null)}
+                onCreated={(meeting) => {
+                    setMeetingNotice(
+                        `Meeting invitation "${meeting.title}" sent. Manage it from Meetings.`,
+                    );
+                }}
             />
         </RoleOverview>
     );

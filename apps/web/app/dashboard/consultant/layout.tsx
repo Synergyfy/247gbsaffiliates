@@ -29,7 +29,7 @@ export default function ConsultantLayout({
         { name: "Dashboard", href: "/dashboard/consultant", icon: "dashboard" },
         { name: "Businesses", href: "/dashboard/consultant/businesses", icon: "storefront" },
         { name: "Tasks", href: "/dashboard/consultant/tasks", icon: "assignment" },
-        { name: "Sessions", href: "/dashboard/consultant/sessions", icon: "calendar_today" },
+        { name: "Meetings", href: "/dashboard/consultant/meetings", icon: "calendar_month" },
         { name: "Messages", href: "/dashboard/consultant/messages", icon: "forum" },
         { name: "Earnings", href: "/dashboard/consultant/earnings", icon: "payments" },
         { name: "Profile", href: "/dashboard/consultant/profile", icon: "person" },
@@ -40,7 +40,7 @@ export default function ConsultantLayout({
         { name: "Settings", href: "/dashboard/consultant/settings", icon: "settings" },
     ];
     const primaryMobileLinks = [
-        sidebarLinks[0], sidebarLinks[1], sidebarLinks[2], sidebarLinks[4],
+        sidebarLinks[0], sidebarLinks[1], sidebarLinks[3], sidebarLinks[4],
     ];
 
     return (
