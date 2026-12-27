@@ -14,6 +14,7 @@ const navigation = [
         items: [
             { name: 'Overview', href: '/dashboard/agent', icon: 'dashboard' },
             { name: 'My Businesses', href: '/dashboard/agent/businesses', icon: 'storefront' },
+            { name: 'Foundational Access', href: '/dashboard/agent/foundational', icon: 'school' },
             { name: 'My Profile', href: '/dashboard/agent/profile', icon: 'person' },
             { name: 'Verification', href: '/dashboard/agent/verification', icon: 'verified_user' },
         ],

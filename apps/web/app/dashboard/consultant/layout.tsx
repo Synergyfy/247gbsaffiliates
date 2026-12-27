@@ -28,6 +28,7 @@ export default function ConsultantLayout({
     const sidebarLinks = [
         { name: "Dashboard", href: "/dashboard/consultant", icon: "dashboard" },
         { name: "Businesses", href: "/dashboard/consultant/businesses", icon: "storefront" },
+        { name: "Foundational Access", href: "/dashboard/consultant/foundational", icon: "school" },
         { name: "Tasks", href: "/dashboard/consultant/tasks", icon: "assignment" },
         { name: "Meetings", href: "/dashboard/consultant/meetings", icon: "calendar_month" },
         { name: "Messages", href: "/dashboard/consultant/messages", icon: "forum" },
@@ -40,7 +41,7 @@ export default function ConsultantLayout({
         { name: "Settings", href: "/dashboard/consultant/settings", icon: "settings" },
     ];
     const primaryMobileLinks = [
-        sidebarLinks[0], sidebarLinks[1], sidebarLinks[3], sidebarLinks[4],
+        sidebarLinks[0], sidebarLinks[1], sidebarLinks[4], sidebarLinks[5],
     ];
 
     return (
