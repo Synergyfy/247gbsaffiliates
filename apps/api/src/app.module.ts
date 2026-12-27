@@ -22,6 +22,8 @@ import { McomModule } from './mcom/mcom.module';
 import { BusinessAcquisitionModule } from './business-acquisition/business-acquisition.module';
 import { AppointmentsModule } from './appointments/appointments.module';
 import { MeetingsModule } from './meetings/meetings.module';
+import { FoundationalProgrammeModule } from './foundational-programme/foundational-programme.module';
+import { BusinessNominationsModule } from './business-nominations/business-nominations.module';
 
 @Module({
   imports: [
@@ -91,6 +93,8 @@ import { MeetingsModule } from './meetings/meetings.module';
     BusinessAcquisitionModule,
     AppointmentsModule,
     MeetingsModule,
+    FoundationalProgrammeModule,
+    BusinessNominationsModule,
   ],
   controllers: [AppController],
   providers: [

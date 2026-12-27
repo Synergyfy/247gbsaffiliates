@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import apiClient from '@/lib/apiClient';
 import { BusinessAcquisitionWorkspace } from '@/components/business-acquisition/BusinessAcquisitionWorkspace';
+import { BusinessNominationWorkspace } from '@/components/business-nominations/BusinessNominationWorkspace';
 import ScheduleMeetingModal, { type MeetingPreset } from '@/components/meetings/ScheduleMeetingModal';
 
 type Assignment = {
@@ -24,6 +25,7 @@ type Assignment = {
 };
 
 export default function ConsultantBusinessesPage() {
+  const [tab, setTab] = useState<'acquisition' | 'nominations'>('acquisition');
   const [meetingPreset, setMeetingPreset] = useState<MeetingPreset | null>(null);
   const [meetingNotice, setMeetingNotice] = useState<string | null>(null);
   const assignments = useQuery({
@@ -35,11 +37,44 @@ export default function ConsultantBusinessesPage() {
   });
 
   return (
-    <div>
-      <BusinessAcquisitionWorkspace
-        title="Business acquisition & assignments"
-        description="Track businesses you introduce yourself, and see the businesses where you have been assigned specialist work."
-      />
+    <div className="space-y-4">
+      <div className="px-4 sm:px-6 pt-5">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+          <button
+            type="button"
+            onClick={() => setTab('acquisition')}
+            className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors ${
+              tab === 'acquisition'
+                ? 'bg-primary text-white'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Acquisition &amp; Assignments
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('nominations')}
+            className={`rounded-lg px-4 py-2 text-xs font-bold transition-colors ${
+              tab === 'nominations'
+                ? 'bg-primary text-white'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Nominate &amp; Claim Businesses
+          </button>
+        </div>
+      </div>
+
+      {tab === 'nominations' ? (
+        <div className="px-4 sm:px-6 pb-10">
+          <BusinessNominationWorkspace />
+        </div>
+      ) : (
+        <div>
+          <BusinessAcquisitionWorkspace
+            title="Business acquisition & assignments"
+            description="Track businesses you introduce yourself, and see the businesses where you have been assigned specialist work."
+          />
       <section className="mx-5 mb-8 rounded-xl border border-slate-200 bg-white lg:mx-8">
         <div className="border-b border-slate-100 p-4">
           <h2 className="text-base font-semibold text-slate-950">My business assignments</h2>
@@ -150,6 +185,8 @@ export default function ConsultantBusinessesPage() {
           );
         }}
       />
+        </div>
+      )}
     </div>
   );
 }

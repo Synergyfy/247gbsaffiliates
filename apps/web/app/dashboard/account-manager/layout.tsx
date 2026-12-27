@@ -29,6 +29,7 @@ export default function AccountManagerLayout({
             icon: "dashboard",
         },
         { name: "Businesses", href: "/dashboard/account-manager/businesses", icon: "storefront" },
+        { name: "Foundational Access", href: "/dashboard/account-manager/foundational", icon: "school" },
         { name: "Meetings", href: "/dashboard/account-manager/meetings", icon: "calendar_month" },
         { name: "Campaigns", href: "/dashboard/account-manager/campaigns", icon: "campaign" },
         { name: "Tasks", href: "/dashboard/account-manager/tasks", icon: "assignment" },
@@ -43,7 +44,7 @@ export default function AccountManagerLayout({
         { name: "Settings", href: "/dashboard/account-manager/settings", icon: "settings" },
     ];
     const primaryMobileLinks = [
-        sidebarLinks[0], sidebarLinks[1], sidebarLinks[2], sidebarLinks[4],
+        sidebarLinks[0], sidebarLinks[1], sidebarLinks[2], sidebarLinks[5],
     ];
 
     return (
